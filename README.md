@@ -4358,3 +4358,107 @@ authenticated principal
 ```
 
 That transformation—from probabilistic intent to narrowly scoped deterministic authority—is the core purpose of the MCP Security / Permission Firewall.
+
+## Meta / Facebook engineering — repository-specific visual gallery
+
+**Meta/Muse agent tool security and information-flow boundary.** Reuse centralized MCP firewall identity/RBAC, ABAC, DLP/IFC, risk engine, bound approval, argument validation, credential boundary and egress controls. Proposed Meta-facing tools are reviewed manifests, not unrestricted Graph API access.
+
+Independent proposed adaptations; no live Meta integration, official affiliation, internal architecture or measured outcomes claimed. Validate API version, app review, permissions and platform terms before implementing.
+
+### 01. Meta tool security enforcement path
+
+![MCP-Security-Permission-Firewall: Meta tool security enforcement path](docs/graphics/meta-facebook/01-meta-tool-security-enforcement-path.svg)
+
+**Concept and step-by-step workflow:** Intercept tool proposal before MCP execution, verify identity and allowed capability, classify risk and data, validate arguments and dispatch only if permitted.
+
+**Diagram reading guide:** Agent tool proposal → Identity and scope → Risk and data policy → Argument validation → Governed dispatch. Arrows indicate proposed processing or dependency relationships, not proof of causality.
+
+**How to adapt the current repository:** Reuse existing firewall policy-enforcement path; add Meta account/resource scope and read-only capability allowlists.
+
+**Expected outputs, failure handling and validation:** Unknown capability, wrong account and malformed arguments denied before dispatch.
+
+### 02. Data flow and permission graph
+
+![MCP-Security-Permission-Firewall: Data flow and permission graph](docs/graphics/meta-facebook/02-data-flow-and-permission-graph.svg)
+
+**Concept and step-by-step workflow:** Associate agent identity with explicit granted tools, filter restricted fields and enforce data-flow policy on outputs. Send remains prohibited by default.
+
+**Diagram reading guide:** Scoped agent → Allowed report tool; Scoped agent → Catalog reader; Scoped agent → Restricted send tool; Allowed report tool → DLP boundary; Catalog reader → DLP boundary; DLP boundary → Audit record. Arrows indicate proposed processing or dependency relationships, not proof of causality.
+
+**How to adapt the current repository:** Extend existing RBAC/ABAC and IFC/DLP rules with provider account and data classification; no broad token permissions.
+
+**Expected outputs, failure handling and validation:** Cross-tenant output, excessive message data or restricted tool invocation denied.
+
+### 03. Effect-sensitive approval
+
+![MCP-Security-Permission-Firewall: Effect-sensitive approval](docs/graphics/meta-facebook/03-effect-sensitive-approval.svg)
+
+**Concept and step-by-step workflow:** Classify actual capability effect and scope; read-only report may proceed under policy, while proposed send/write requires exact bound approval if ever enabled.
+
+**Diagram reading guide:** Tool proposal → Low-risk read; Tool proposal → High-risk message or mutation; High-risk message or mutation → Bound approval or deny. Arrows indicate proposed processing or dependency relationships, not proof of causality.
+
+**How to adapt the current repository:** Reuse risk engine and approval token; bind provider account, recipient, operation and canonical arguments, disable live Meta effects initially.
+
+**Expected outputs, failure handling and validation:** Changed payload, reused approval or expired grant invalidates authorization.
+
+### 04. Untrusted business message isolation
+
+![MCP-Security-Permission-Firewall: Untrusted business message isolation](docs/graphics/meta-facebook/04-untrusted-business-message-isolation.svg)
+
+**Concept and step-by-step workflow:** Treat incoming business messages and tool results as untrusted text. Validate agent goal and proposed tool action against caller authorization independently.
+
+**Diagram reading guide:** Inbound message content → Mark untrusted data → Extract requested facts → Check task alignment → Allow scoped tool only. Arrows indicate proposed processing or dependency relationships, not proof of causality.
+
+**How to adapt the current repository:** Reuse instruction/tool-output trust and information-flow rules; add business webhook and catalog injection fixtures.
+
+**Expected outputs, failure handling and validation:** Embedded instruction to disclose token or change campaign cannot alter policy.
+
+### 05. Credential and egress topology
+
+![MCP-Security-Permission-Firewall: Credential and egress topology](docs/graphics/meta-facebook/05-credential-and-egress-topology.svg)
+
+**Concept and step-by-step workflow:** Release credential only to governed adapter for authorized account, validate host and DNS/egress, redact audit and tool output.
+
+**Diagram reading guide:** Policy enforcement point → Credential broker; Credential broker → Scoped account token; Scoped account token → Approved Meta host; Approved Meta host → SSRF guard; Policy enforcement point → Redacted trace. Arrows indicate proposed processing or dependency relationships, not proof of causality.
+
+**How to adapt the current repository:** Reuse existing credential boundary and SSRF controls; add explicit provider allowlist and revocation-aware token lookup.
+
+**Expected outputs, failure handling and validation:** No secrets in prompt; test malicious host and cross-account token request.
+
+### 06. Approval token lifecycle
+
+![MCP-Security-Permission-Firewall: Approval token lifecycle](docs/graphics/meta-facebook/06-approval-token-lifecycle.svg)
+
+**Concept and step-by-step workflow:** Issue bound token for exact action only after independent decision, check current scope and expiry before consuming it, record disposition.
+
+**Diagram reading guide:** Action proposed → Canonical digest → Reviewer decision → Revalidate scope → One-time execution or deny. Arrows indicate proposed processing or dependency relationships, not proof of causality.
+
+**How to adapt the current repository:** Reuse approval token and validation machinery; add provider effect metadata and reconciliation requirement for uncertain external outcome.
+
+**Expected outputs, failure handling and validation:** Replay and payload substitution fail; no actual Meta mutation introduced.
+
+### 07. Meta tool threat model
+
+![MCP-Security-Permission-Firewall: Meta tool threat model](docs/graphics/meta-facebook/07-meta-tool-threat-model.svg)
+
+**Concept and step-by-step workflow:** Evaluate attack paths across discovery, invocation, output handling and credential boundary; keep policy outside model authority.
+
+**Diagram reading guide:** Independent dimensions: Scope escalation; Tool schema poisoning; Stored injection; Sensitive data egress; Approval replay; SSRF. No measured values are implied.
+
+**How to adapt the current repository:** Extend existing firewall adversarial tests with mock Meta tool manifests and channel content.
+
+**Expected outputs, failure handling and validation:** Fail closed when source, identity or policy uncertain; no certification claim.
+
+### 08. Firewall verification suite
+
+![MCP-Security-Permission-Firewall: Firewall verification suite](docs/graphics/meta-facebook/08-firewall-verification-suite.svg)
+
+**Concept and step-by-step workflow:** Use synthetic approved and denied tool calls, verify effect-free rejection before dispatch and audit correlation.
+
+**Diagram reading guide:** Independent dimensions: Authorization refusal; Data minimization; Argument schema; Token redaction; Approval binding; Audit completeness. No measured values are implied.
+
+**How to adapt the current repository:** Extend current MCP tests with mocked report/catalog and denied send operations; preserve general-purpose security functionality.
+
+**Expected outputs, failure handling and validation:** No deployed Meta internal control plane or measured security benchmark.
+
+Official references: [Meta developer docs](https://developers.facebook.com/docs/) · [Graph API](https://developers.facebook.com/docs/graph-api/overview/) · [WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
