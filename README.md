@@ -4462,3 +4462,83 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 **Expected outputs, failure handling and validation:** No deployed Meta internal control plane or measured security benchmark.
 
 Official references: [Meta developer docs](https://developers.facebook.com/docs/) · [Graph API](https://developers.facebook.com/docs/graph-api/overview/) · [WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
+
+## Microsoft / Azure engineering — repository-specific visual gallery
+
+**Microsoft Agent Framework MCP defense.** Reuse identity/RBAC, ABAC, data classification, risk engine, bound approval tokens, argument validator, credential and egress boundaries.
+
+Independent proposed adaptations; no claim of live Microsoft integration, internal architecture, certification or measured results.
+
+### 01. Agent Framework middleware enforcement
+
+![MCP-Security-Permission-Firewall: Agent Framework middleware enforcement](docs/graphics/microsoft-azure/01-agent-framework-middleware-enforcement.svg)
+
+**Concept and step-by-step workflow:** Intercept each proposed tool invocation before execution, resolve effective caller and server identity, enforce allowlist and typed arguments, then dispatch only approved calls.
+
+**Diagram reading guide:** Agent Framework client → MCP middleware; MCP middleware → Identity and tool policy; Identity and tool policy → Argument validator; Argument validator → Approved MCP server. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Integrate the existing firewall as an outer middleware or remote gateway for Agent Framework MCP clients; retain framework-native allowed-tools and approvals as defense in depth.
+
+**Expected outputs, failure handling and validation:** Denied call never reaches server; test forged identity, tool alias and invalid arguments.
+
+### 02. Server sampling permission boundary
+
+![MCP-Security-Permission-Firewall: Server sampling permission boundary](docs/graphics/microsoft-azure/02-server-sampling-permission-boundary.svg)
+
+**Concept and step-by-step workflow:** Treat server-initiated model requests as separately privileged operations; refuse by default, allow only explicitly approved bounded scopes and log decision.
+
+**Diagram reading guide:** Remote MCP server → Sampling request; Sampling request → Default deny; Default deny → Explicit bounded policy; Explicit bounded policy → Audited result. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Add sampling capability rules to current risk/policy layer; preserve Agent Framework client-native sampling restrictions.
+
+**Expected outputs, failure handling and validation:** Test unsolicited sampling and excessive token budget; no policy expansion by remote server.
+
+### 03. Information flow and tool output
+
+![MCP-Security-Permission-Firewall: Information flow and tool output](docs/graphics/microsoft-azure/03-information-flow-and-tool-output.svg)
+
+**Concept and step-by-step workflow:** Propagate source data labels through retrieved evidence and tool output, evaluate destination and permitted purpose before transfer. Treat output content as untrusted.
+
+**Diagram reading guide:** SharePoint evidence → Sensitive data label; Sensitive data label → DLP and IFC; DLP and IFC → Approved sink; Approved sink → Redacted result. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Map Microsoft 365 classification metadata when authorized to existing DLP/IFC contract; add independent source and sink checks.
+
+**Expected outputs, failure handling and validation:** Test blocked external sink and unclassified content; no secret leakage in logs or response.
+
+### 04. Approval binding for M365 effects
+
+![MCP-Security-Permission-Firewall: Approval binding for M365 effects](docs/graphics/microsoft-azure/04-approval-binding-for-m365-effects.svg)
+
+**Concept and step-by-step workflow:** Bind review to resource, account, recipient and exact arguments; verify current permission and consume approval once before effect.
+
+**Diagram reading guide:** Mail or file change → Canonical action hash; Canonical action hash → Risk and review; Risk and review → One-time token; One-time token → Recheck and dispatch. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse existing approval-token machinery, configure approved Work IQ or Graph capability with provider-specific effects and reconciliation.
+
+**Expected outputs, failure handling and validation:** Reject changed recipient, replay and expired grant; no actual write in fixture.
+
+### 05. Entra identity and egress isolation
+
+![MCP-Security-Permission-Firewall: Entra identity and egress isolation](docs/graphics/microsoft-azure/05-entra-identity-and-egress-isolation.svg)
+
+**Concept and step-by-step workflow:** Broker workload credential for allowed target only, validate DNS/egress and do not expose access token in prompts or arguments.
+
+**Diagram reading guide:** Agent identity → Credential boundary; Credential boundary → Allowed host; Allowed host → SSRF validation; SSRF validation → MCP invocation. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Configure Entra and Key Vault behind existing credential boundary; add approved Foundry/Work IQ endpoints explicitly.
+
+**Expected outputs, failure handling and validation:** Test wrong audience, redirect and malicious host; fail closed.
+
+### 06. Firewall adversarial evaluation
+
+![MCP-Security-Permission-Firewall: Firewall adversarial evaluation](docs/graphics/microsoft-azure/06-firewall-adversarial-evaluation.svg)
+
+**Concept and step-by-step workflow:** Replay malicious and legitimate fixtures, check denied actions remain effect-free, compare audit and result redaction.
+
+**Diagram reading guide:** Synthetic tool requests → Schema poisoning; Synthetic tool requests → Prompt injection; Synthetic tool requests → Approval replay; Schema poisoning → Policy verification; Prompt injection → Policy verification; Approval replay → Policy verification. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Extend existing tests with mock Agent Framework and MCP clients; export redacted security metrics to Azure Monitor optionally.
+
+**Expected outputs, failure handling and validation:** No Microsoft certification; require zero unexpected effects in defined fixtures.
+
+References: [Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/) · [Microsoft Graph](https://learn.microsoft.com/en-us/graph/overview) · [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/overview).
